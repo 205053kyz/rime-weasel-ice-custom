@@ -19,6 +19,9 @@ patch:
   ascii_composer/switch_key/Shift_R: commit_code
 
   # 增强翻页快捷键：支持 - / =、PageUp / PageDown，且翻页态下支持逗号/句号连续翻页（第1页照常打标点）
+  # 停用 [ ] 以词定字绑定，恢复直接输入中文括号【】
+  key_binder/select_first_character: ""
+  key_binder/select_last_character: ""
   key_binder/bindings/+:
     - { when: paging, accept: comma, send: Page_Up }
     - { when: paging, accept: period, send: Page_Down }

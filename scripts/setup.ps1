@@ -130,10 +130,8 @@ try {
         }
     }
     $neededLua = @(
-        'corrector.lua', 'select_character.lua', 'date_translator.lua',
-        'convert_ar_num_to_zh.lua', 'lunar.lua', 'lunar.db',
-        'number_translator.lua', 'calc_translator.lua', 'force_gc.lua',
-        'v_filter.lua', 'pin_cand_filter.lua', 'long_word_filter.lua', 'search.lua'
+        'corrector.lua', 'force_gc.lua',
+        'pin_cand_filter.lua', 'long_word_filter.lua', 'search.lua'
     )
     $luaDst = Join-Path $UserDataDir 'lua'
     New-Item -ItemType Directory -Force -Path $luaDst | Out-Null

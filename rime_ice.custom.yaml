@@ -24,11 +24,11 @@ patch:
     collocation_min_length: 2
 
   # ---------------------------------------------------------------------------
-  # 3. 引擎管线（智能退格 + 纯中文翻译器 + 错音注音与常用字优先重排）
+  # 3. 引擎管线（极简纯中文：智能退格 + 纯中文词库/拆字 + 错音注音与6级排序）
+  #    已移除：日期/时间/农历、以词定字、v模式符号、计算器、数字大写、英文混输
   # ---------------------------------------------------------------------------
   engine/processors:
     - lua_processor@*smart_backspace
-    - lua_processor@*select_character
     - ascii_composer
     - recognizer
     - key_binder
@@ -41,23 +41,26 @@ patch:
   engine/translators:
     - punct_translator
     - script_translator
-    - lua_translator@*date_translator
-    - lua_translator@*lunar
     - table_translator@custom_phrase
     - table_translator@radical_lookup
-    - lua_translator@*number_translator
-    - lua_translator@*calc_translator
     - lua_translator@*force_gc
 
   engine/filters:
     - reverse_lookup_filter@radical_reverse_lookup
-    - lua_filter@*v_filter
     - lua_filter@*pin_cand_filter
     - lua_filter@*long_word_filter
     - lua_filter@*fuzzy_corrector
     - simplifier@emoji
     - lua_filter@*search@radical_pinyin
     - uniquifier
+
+  # 停用 v 符号模式、计算器、大写数字、农历、Unicode 等前缀识别，仅保留部件拆字反查
+  punctuator/symbols: {}
+  recognizer/patterns:
+    email: "^[A-Za-z][-_.0-9A-Za-z]*@.*$"
+    underscore: "^[A-Za-z]+_.*"
+    url: "^(www[.]|https?:|ftp[.:]|mailto:|file:).*$|^[a-z]+[.].+$"
+    radical_lookup: "^uU[a-z]+$"
 
   # ---------------------------------------------------------------------------
   # 4. 开关精简（彻底移除简繁转换，锁定纯简体；Emoji 默认关闭，F4 可按需开启）
