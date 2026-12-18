@@ -1,0 +1,24 @@
+patch:
+  # 仅保留雾凇拼音（纯简体全拼），彻底移除老旧繁体方案
+  schema_list:
+    - schema: rime_ice
+
+  # 每页显示 7 个候选词
+  menu/page_size: 7
+
+  # 单方案下按 F4 或 Ctrl+~ 直接展开开关
+  switcher/fold_options: false
+  switcher/save_options:
+    - ascii_punct
+    - emoji
+    - full_shape
+    - search_single_char
+
+  # 左右 Shift 均可顺手切换中英文
+  ascii_composer/switch_key/Shift_L: commit_code
+  ascii_composer/switch_key/Shift_R: commit_code
+
+  # 增强翻页快捷键：支持 - / =、PageUp / PageDown，且翻页态下支持逗号/句号连续翻页（第1页照常打标点）
+  key_binder/bindings/+:
+    - { when: paging, accept: comma, send: Page_Up }
+    - { when: paging, accept: period, send: Page_Down }

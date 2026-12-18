@@ -1,0 +1,146 @@
+patch:
+  # ---------------------------------------------------------------------------
+  # 1. 方案依赖精简（移除已停用的英文词典 melt_eng，仅保留部件拆字反查）
+  # ---------------------------------------------------------------------------
+  schema/dependencies:
+    - radical_pinyin
+
+  # ---------------------------------------------------------------------------
+  # 2. 纯中文扩展词库与万象简体语法大模型
+  # ---------------------------------------------------------------------------
+  translator/dictionary: rime_ice.extended
+  translator/spelling_hints: 16
+  translator/always_show_comments: true
+  translator/contextual_suggestions: true
+  translator/max_homophones: 7
+  translator/max_homographs: 7
+
+  # 拆字反查同步指向扩展词库，避免重复编译旧版 rime_ice.table.bin
+  radical_reverse_lookup/dictionary: rime_ice.extended
+
+  grammar:
+    language: wanxiang-lts-zh-hans
+    collocation_max_length: 5
+    collocation_min_length: 2
+
+  # ---------------------------------------------------------------------------
+  # 3. 引擎管线（智能退格 + 纯中文翻译器 + 错音注音与常用字优先重排）
+  # ---------------------------------------------------------------------------
+  engine/processors:
+    - lua_processor@*smart_backspace
+    - lua_processor@*select_character
+    - ascii_composer
+    - recognizer
+    - key_binder
+    - speller
+    - punctuator
+    - selector
+    - navigator
+    - express_editor
+
+  engine/translators:
+    - punct_translator
+    - script_translator
+    - lua_translator@*date_translator
+    - lua_translator@*lunar
+    - table_translator@custom_phrase
+    - table_translator@radical_lookup
+    - lua_translator@*number_translator
+    - lua_translator@*calc_translator
+    - lua_translator@*force_gc
+
+  engine/filters:
+    - reverse_lookup_filter@radical_reverse_lookup
+    - lua_filter@*v_filter
+    - lua_filter@*pin_cand_filter
+    - lua_filter@*long_word_filter
+    - lua_filter@*fuzzy_corrector
+    - simplifier@emoji
+    - lua_filter@*search@radical_pinyin
+    - uniquifier
+
+  # ---------------------------------------------------------------------------
+  # 4. 开关精简（彻底移除简繁转换，锁定纯简体；Emoji 默认关闭，F4 可按需开启）
+  # ---------------------------------------------------------------------------
+  switches:
+    - name: ascii_mode
+      states: [ 中, Ａ ]
+    - name: ascii_punct
+      states: [ ¥, $ ]
+    - name: emoji
+      states: [ 💀, 😄 ]
+      reset: 0
+    - name: full_shape
+      states: [ 半角, 全角 ]
+    - name: search_single_char
+      states: [ 正常, 单字 ]
+      abbrev: [ 词, 单 ]
+
+  # ---------------------------------------------------------------------------
+  # 5. 拼写运算（平翘舌 + 前后鼻音模糊音 + 超级简拼 + 雾凇按键纠错）
+  # ---------------------------------------------------------------------------
+  speller/algebra:
+    # 模糊音：平翘舌（z/zh, c/ch, s/sh）
+    - derive/^([zcs])h/$1/
+    - derive/^([zcs])([^h])/$1h$2/
+    # 模糊音：前后鼻音（an/ang, en/eng, in/ing, ian/iang, uan/uang）
+    - derive/ang$/an/
+    - derive/an$/ang/
+    - derive/eng$/en/
+    - derive/en$/eng/
+    - derive/in$/ing/
+    - derive/ing$/in/
+    - derive/ian$/iang/
+    - derive/iang$/ian/
+    - derive/uan$/uang/
+    - derive/uang$/uan/
+    # 超级简拼
+    - erase/^hm$/
+    - erase/^m$/
+    - erase/^n$/
+    - erase/^ng$/
+    - abbrev/^([a-z]).+$/$1/
+    - abbrev/^([zcs]h).+$/$1/
+    # v / u 容错
+    - derive/^([nl])ve$/$1ue/
+    - derive/^([jqxy])u/$1v/
+    - derive/^([nl])ue$/$1ve/
+    - derive/^([jqxy])v/$1u/
+    # 雾凇原版按键顺序纠错
+    - derive/([zcs])h(a|e|i|u|ai|ei|an|en|ou|uo|ua|un|ui|uan|uai|uang|ang|eng|ong)$/h$1$2/
+    - derive/([zcs])h([aeiu])$/$1$2h/
+    - derive/^([wghk])ai$/$1ia/
+    - derive/([wfghkz])ei$/$1ie/
+    - derive/([jqx])ie$/$1ei/
+    - derive/([rtypsdghklzcbnm])ao$/$1oa/
+    - derive/([ypfm])ou$/$1uo/
+    - derive/([wrtypsdfghklzcbnm])ang$/$1nag/
+    - derive/([wrtypsdfghklzcbnm])ang$/$1agn/
+    - derive/([wrtpsdfghklzcbnm])eng$/$1neg/
+    - derive/([wrtpsdfghklzcbnm])eng$/$1egn/
+    - derive/([qtypdjlxbnm])ing$/$1nig/
+    - derive/([qtypdjlxbnm])ing$/$1ign/
+    - derive/([rtysdghjklzcn])ong$/$1nog/
+    - derive/([rtysdghjklzcn])ong$/$1ogn/
+    - derive/([qtpdjlxbnm])iao$/$1ioa/
+    - derive/([qtpdjlxbnm])iao$/$1oia/
+    - derive/([rtsghkzc])ui$/$1iu/
+    - derive/([qjlxnm])iu$/$1ui/
+    - derive/([qjlxn])iang$/$1aing/
+    - derive/([qjlxn])iang$/$1inag/
+    - derive/([g|k|h|zh|sh])ua$/$1au/
+    - derive/([g|h|k|zh|ch|sh])uai$/$1aui/
+    - derive/([qrtysdghjklzxcn])uan$/$1aun/
+    - derive/([nlyjqx])ue$/$1eu/
+    - derive/([g|h|k|zh|ch|sh])uang$/$1aung/
+    - derive/([g|h|k|zh|ch|sh])uang$/$1uagn/
+    - derive/([g|h|k|zh|ch|sh])uang$/$1unag/
+    - derive/([g|h|k|zh|ch|sh])uang$/$1augn/
+    - derive/([jqx])iong$/$1inog/
+    - derive/([jqx])iong$/$1oing/
+    - derive/([jqx])iong$/$1iogn/
+    - derive/([jqx])iong$/$1oign/
+    - derive/([rtsdghkzc])o(u|ng)$/$1o/
+    - derive/(.+)ong$/$1on/
+    - derive/([tl])eng$/$1en/
+    - derive/([qwrtypsdfghjklzxcbnm])([aeio])ng$/$1ng/

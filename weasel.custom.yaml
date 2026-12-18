@@ -1,0 +1,75 @@
+patch:
+  # 使用现代双行候选框（上行显示拼音编码与可点击的 < > 翻页按钮，下行横排显示 7 个候选词）
+  style/inline_preedit: false
+  style/horizontal: true
+  style/font_point: 14
+  style/label_font_point: 13
+  style/comment_font_point: 12
+  style/paging_on_scroll: true
+  style/hover_type: semi_hilite
+
+  # 浅色/深色主题自动跟随 Windows 系统外观，均带有清晰的 < > 翻页按钮
+  style/color_scheme: win11_modern_light
+  style/color_scheme_dark: win11_modern_dark
+
+  style/layout/corner_radius: 10
+  style/layout/round_corner: 6
+  style/layout/border_width: 1
+  style/layout/margin_x: 10
+  style/layout/margin_y: 8
+  style/layout/spacing: 10
+  style/layout/candidate_spacing: 18
+  style/layout/hilite_spacing: 5
+  style/layout/hilite_padding: 6
+  style/layout/shadow_radius: 6
+  style/layout/shadow_offset_x: 0
+  style/layout/shadow_offset_y: 2
+
+  preset_color_schemes/win11_modern_light:
+    name: "现代微软浅色／Win11 Light"
+    author: "Custom"
+    color_format: rgba
+    text_color: 0x6B7280FF
+    back_color: 0xFFFFFFFF
+    border_color: 0xE5E7EBFF
+    shadow_color: 0x00000022
+    label_color: 0x6B7280FF
+    candidate_text_color: 0x1F2937FF
+    comment_text_color: 0xD97706FF
+    hilited_text_color: 0x111827FF
+    hilited_back_color: 0xEFF6FFFF
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_back_color: 0x2563EBFF
+    hilited_candidate_border_color: 0x2563EBFF
+    hilited_label_color: 0xDBEAFEFF
+    hilited_comment_text_color: 0xFEF08AFF
+    prevpage_color: 0x2563EBFF
+    nextpage_color: 0x2563EBFF
+
+  preset_color_schemes/win11_modern_dark:
+    name: "现代微软深色／Win11 Dark"
+    author: "Custom"
+    color_format: rgba
+    text_color: 0x9CA3AFFF
+    back_color: 0x1F2430FF
+    border_color: 0x374151FF
+    shadow_color: 0x00000055
+    label_color: 0x9CA3AFFF
+    candidate_text_color: 0xF3F4F6FF
+    comment_text_color: 0xFBBF24FF
+    hilited_text_color: 0xF9FAFBFF
+    hilited_back_color: 0x2E3440FF
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_back_color: 0x3B82F6FF
+    hilited_candidate_border_color: 0x3B82F6FF
+    hilited_label_color: 0xDBEAFEFF
+    hilited_comment_text_color: 0xFEF08AFF
+    prevpage_color: 0x60A5FAFF
+    nextpage_color: 0x60A5FAFF
+
+  # 命令行与终端窗口默认进入英文状态
+  app_options/cmd.exe/ascii_mode: true
+  app_options/powershell.exe/ascii_mode: true
+  app_options/pwsh.exe/ascii_mode: true
+  app_options/wt.exe/ascii_mode: true
+  app_options/windowsterminal.exe/ascii_mode: true

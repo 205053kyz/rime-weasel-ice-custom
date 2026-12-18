@@ -1,0 +1,17 @@
+# Rime dictionary
+# encoding: utf-8
+---
+name: rime_ice.extended
+version: "2026-12-17"
+sort: by_weight
+use_preset_vocabulary: false
+import_tables:
+  - cn_dicts/8105      # 8105 规范常用汉字单字表
+  - cn_dicts/41448     # 41448 完整扩展汉字大字表（补齐生僻中文单字）
+  - cn_dicts/base      # 雾凇基础中文词库
+  - cn_dicts/ext       # 雾凇扩展中文词库
+  - cn_dicts/tencent   # 腾讯词向量大词库
+  - cn_dicts/others    # 雾凇容错/口语中文词库
+  - cn_dicts/moegirl   # 萌娘百科（游戏 / 二次元纯中文补充词典）
+  - cn_dicts/zhwiki    # 中文维基百科（全领域学术 / 科技纯中文补充词典）
+...
