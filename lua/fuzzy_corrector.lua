@@ -5,17 +5,14 @@
 --   1. 兼容并复用雾凇原生 corrector.lua 的 200+ 易错词带声调纠错表；
 --   2. 实时比对用户实际输入拼音与词典标准读音，触发模糊音/错音时自动用括号标注打错部分
 --      （如输入 cen -> 陈 (chen)、层 (ceng)；输入 zidao -> 知道 知(zhi)）；
---   3. 基于《通用规范汉字表》8105.dict.yaml 的 25 亿语料真实字频对汉字常见度分级：
---      - rarity = 0：一级核心常用字（字频 >= 10000，约 3,531 字）
---      - rarity = 1：次常用字（字频 1000 ~ 9999，约 1,591 字）
---      - rarity = 2：生僻字（字频 < 1000 或 41448 扩展罕用字）
---   4. 对前 120 个候选（约 17 页）按「拼音覆盖长度降序 -> 6 级黄金阶梯 -> 原始引擎顺序」稳定重排：
---      1 级：精确拼音 + 全核心常用字
---      2 级：精确拼音 + 含次常用字
---      3 级：模糊音纠错 + 全核心常用字
---      4 级：模糊音纠错 + 含次常用字
---      5 级：精确拼音 + 含生僻字（沉底）
---      6 级：模糊音纠错 + 含生僻字（彻底沉底）
+--   3. 基于《通用规范汉字表》8105.dict.yaml 的 25 亿语料真实字频区分常用字与生僻字：
+--      - 正常规范汉字：在 8105 字表中且字频 >= 100（约 6,419 字，完整覆盖常用字与「么/圳/虑/滤」等构词字）
+--      - 生僻字：字频 < 100 或仅存于 41448 扩展大字表中的罕见汉字（自动沉底）
+--   4. 对前 120 个候选（约 17 页）按「拼音覆盖长度降序 -> 4 级黄金阶梯 -> 原始引擎顺序」稳定重排：
+--      1 级：精确拼音（含合法简拼缩写）+ 全正常常用汉字（同级内完整保留雾凇词频与万象语法模型排序）
+--      2 级：模糊音纠错 + 全正常常用汉字（排在精确拼音之后，绝不抢占精确词首位）
+--      3 级：精确拼音 + 含生僻字（自动沉底）
+--      4 级：模糊音纠错 + 含生僻字（彻底沉底）
 
 local ok_base, base_corrector = pcall(require, "corrector")
 local M = {}
@@ -24,8 +21,7 @@ local M = {}
 -- 配置常量
 -------------------------------------------------------------------------------
 local CONFIG = {
-    CORE_WEIGHT = 10000,   -- 一级核心常用字频阈值
-    SUB_WEIGHT = 1000,     -- 次常用字频阈值
+    COMMON_WEIGHT = 100,   -- 规范常用汉字字频阈值（约 6,419 字，避免误伤「么/圳/虑」等构词常用字）
     REORDER_WINDOW = 120,  -- 重排候选窗口大小（兼顾前排覆盖率与毫秒级零卡顿）
 }
 
@@ -117,30 +113,24 @@ local function is_cjk_codepoint(cp)
         or (cp >= 0x20000 and cp <= 0x3FFFF)
 end
 
--- 取词中最生僻汉字的等级（木桶短板原则：含任一生僻字即归为生僻词）
-local function get_text_rarity(chars, weights)
+-- 木桶短板原则：只要词中包含任一生僻字，整词即归为含生僻字词条并沉底
+local function has_rare_char(chars, weights)
     if not weights or not next(weights) then
-        return 0
+        return false
     end
-    local max_rarity = 0
     for i = 1, #chars do
         local ch = chars[i]
         local ok, cp = pcall(utf8.codepoint, ch)
         if ok and cp and is_cjk_codepoint(cp) then
-            local w = weights[ch] or 0
-            local r = (w >= CONFIG.CORE_WEIGHT) and 0 or ((w >= CONFIG.SUB_WEIGHT) and 1 or 2)
-            if r > max_rarity then
-                max_rarity = r
-                if max_rarity == 2 then
-                    return 2
-                end
+            if (weights[ch] or 0) < CONFIG.COMMON_WEIGHT then
+                return true
             end
         end
     end
-    return max_rarity
+    return false
 end
 
--- 合法声母简拼不算打错音（如 z -> zhong、zh -> zhong）
+-- 合法声母简拼不算打错音（如 s -> shen、m -> me、zh -> zhong）
 local function is_abbrev(usr, std)
     if #usr == 1 and std:sub(1, 1) == usr then
         return true
@@ -162,26 +152,23 @@ end
 -------------------------------------------------------------------------------
 -- 候选词注音与分级
 -------------------------------------------------------------------------------
-local function compute_tier(is_fuzzy, rarity)
-    if rarity == 2 then
-        return is_fuzzy and 6 or 5
+local function compute_tier(is_fuzzy, is_rare)
+    if is_rare then
+        return is_fuzzy and 4 or 3
     end
-    if not is_fuzzy then
-        return (rarity == 0) and 1 or 2
-    end
-    return (rarity == 0) and 3 or 4
+    return is_fuzzy and 2 or 1
 end
 
 local function process_candidate(cand, env, corrections, style)
     local std_raw = cand.comment and cand.comment:match("^［(.-)］$")
     if not (std_raw and #std_raw > 0) then
-        -- 日期、农历、计算器、自定义短语、拆字等功能性候选保持原位优先
+        -- 自定义短语、拆字等功能性候选保持原位优先
         return false, 0, 0
     end
 
     local std_clean = env.delimiter and std_raw:gsub(env.delimiter, " ") or std_raw
     local chars = utf8_chars(cand.text)
-    local rarity = get_text_rarity(chars, env.weights)
+    local is_rare = has_rare_char(chars, env.weights)
     local is_fuzzy = false
 
     -- 1. 优先命中雾凇静态易错词表（带声调注音）
@@ -222,7 +209,7 @@ local function process_candidate(cand, env, corrections, style)
     end
 
     local span = (cand._end or 0) - (cand.start or 0)
-    return true, span, compute_tier(is_fuzzy, rarity)
+    return true, span, compute_tier(is_fuzzy, is_rare)
 end
 
 -------------------------------------------------------------------------------
